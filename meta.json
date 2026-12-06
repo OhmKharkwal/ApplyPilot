@@ -1,0 +1,23 @@
+{
+ "label": "manual",
+ "stats": {
+  "total": 2466,
+  "pending_detail": 30,
+  "with_description": 2436,
+  "detail_errors": 0,
+  "scored": 20,
+  "unscored": 2416,
+  "tailored": 5,
+  "untailored_eligible": 0,
+  "tailor_exhausted": 0,
+  "with_cover_letter": 0,
+  "cover_exhausted": 0,
+  "applied": 0,
+  "apply_errors": 0,
+  "ready_to_apply": 0,
+  "needs_human": 0,
+  "skipped_stale": 0
+ },
+ "saved_at": "2026-12-06T10:40:45.594968+00:00",
+ "bytes": 5180408
+}

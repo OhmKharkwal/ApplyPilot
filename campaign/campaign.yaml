@@ -25,13 +25,6 @@ discovery:
 
 # Title must contain at least one of these (case-insensitive).
 title_include:
-  - intern
-  - trainee
-  - graduate
-  - fresher
-  - entry level
-  - junior
-  - associate
   - data scien
   - data analyst
   - machine learning
@@ -60,6 +53,9 @@ title_include:
   - platform engineer
   - developer
 
+# Level words only count together with a tech word from title_include.
+title_level_words: [intern, trainee, graduate, fresher, entry level, junior, associate]
+
 # Title containing any of these is rejected outright.
 title_exclude:
   - senior
@@ -86,6 +82,15 @@ title_exclude:
   - hardware
   - teacher
   - tutor
+  - phd
+  - support
+  - operations
+  - talent
+  - recruitment
+  - human resources
+  - finance
+  - legal
+  - designer
 
 # Location must contain one of these, or be remote-friendly for India.
 locations_accept:
@@ -121,6 +126,20 @@ remote_reject_regions:
   - germany
   - brazil
   - mexico
+  - colombia
+  - argentina
+  - chile
+  - japan
+  - singapore
+  - philippines
+  - poland
+  - spain
+  - portugal
+  - ireland
+  - netherlands
+  - france
+  - israel
+  - romania
 
 # Skill keywords used for the deterministic pre-rank (resume-derived).
 skill_keywords:

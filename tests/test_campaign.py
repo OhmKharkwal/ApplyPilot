@@ -223,3 +223,32 @@ def test_state_roundtrip(tmp_path, monkeypatch):
     log = subprocess.run(["git", "-C", str(remote), "log", "--oneline", "claude/campaign-state"],
                          capture_output=True, text=True).stdout
     assert len(log.strip().splitlines()) == 2
+
+
+@pytest.mark.parametrize("title,ok", [("Talent Acquisition Intern", False), ("Customer Support Associate I", False),
+                                      ("Trainee - Recruitment Coordinator", False), ("SDE Intern", True),
+                                      ("Associate Software Engineer", True), ("Data Science Intern", True),
+                                      ("Research Intern, Robotics (PhD)", False)])
+def test_level_words_need_tech_word(title, ok):
+    assert filters.title_ok(title, CFG)[0] is ok
+
+
+def test_region_in_title_rejected():
+    v, _ = filters.evaluate(_job(title="Software Engineer, Logging (Japan, Singapore)", location="Remote, APAC"), CFG)
+    assert v == "reject:title_region_restricted"
+
+
+def test_address_and_former_employer_rules():
+    assert answers.resolve("Home Address*", PROFILE) is None  # no street address on record -> ask user
+    assert answers.resolve("Do you currently work for, or have you previously worked for Zscaler?", PROFILE) == "No"
+    with_job = {**PROFILE, "resume_facts": {"preserved_companies": ["Zscaler"]}}
+    assert answers.resolve("Have you previously worked for Zscaler?", with_job) is None
+
+
+def test_gh_jid_canonicalized(tmp_db):
+    from applypilot.campaign import runner
+    tmp_db()
+    conn = runner._conn()
+    _seed(conn, "https://www.rubrik.com/x?gh_jid=8405589", site="Rubrik", strategy="greenhouse_api")
+    assert runner.apply_url(conn, "https://www.rubrik.com/x?gh_jid=8405589") == \
+        "https://job-boards.greenhouse.io/rubrik/jobs/8405589"

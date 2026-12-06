@@ -161,18 +161,31 @@ def apply_one(job: dict, profile: dict, resume_pdf: str, *, cover_text: str | No
                     btn.click()
                     page.wait_for_timeout(1500)
 
+            try:  # SPA forms (Ashby, new Greenhouse) render after hydration
+                page.wait_for_selector("input[type=file]", state="attached", timeout=15000)
+            except Exception:
+                pass
             fields = page.evaluate(_EXTRACT_JS)
             if not any(f["type"] == "file" for f in fields):
                 res["status"], res["error"] = "unsupported", "no resume upload field (login wall or custom flow)"
                 browser.close()
                 return res
 
+            # Pick the real resume field: label says resume/CV and it is not an
+            # "autofill from resume" helper (Ashby/Greenhouse parse-and-prefill widgets).
+            files = [f for f in fields if f["type"] == "file"]
+            def _flab(f):  # noqa: E306
+                return f"{f['label']} {f['name']}".lower()
+            real = [f for f in files if "autofill" not in _flab(f) and "cover" not in _flab(f)]
+            resume_field = next((f for f in real if re.search(r"resume|cv", _flab(f))), real[0] if real else None)
             resume_done = False
             handled_groups: set[str] = set()
             for f in fields:
                 sel = f"[data-ap-id='{f['id']}']"
                 el = page.locator(sel)
                 label = f["label"] or f["name"]
+                if not f["label"].strip() and f["type"] not in ("file", "radio", "checkbox"):
+                    continue  # unlabeled mirror inputs of custom widgets; submit validation catches real gaps
                 try:
                     if f["type"] == "file":
                         lab = f"{label} {f['name']}".lower()
@@ -185,7 +198,9 @@ def apply_one(job: dict, profile: dict, resume_pdf: str, *, cover_text: str | No
                             elif f["required"]:
                                 res["unknown"].append("Cover letter (required)")
                             continue
-                        if not resume_done:
+                        if "autofill" in lab:
+                            continue
+                        if not resume_done and resume_field is not None and f["id"] == resume_field["id"]:
                             el.set_input_files(resume_pdf)
                             resume_done = True
                             res["filled"].append("resume")

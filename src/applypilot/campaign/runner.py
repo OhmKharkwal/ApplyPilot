@@ -331,12 +331,28 @@ def tailor_packet() -> dict:
     return {"to_tailor": len(ids), "reused": reused, "packet": str(work / "tailor_packet.md")}
 
 
+def apply_url(conn, url: str) -> str:
+    """Best form URL: rewrite company-site `?gh_jid=` pages to the canonical Greenhouse form
+    using the registry slug, so they are auto-appliable instead of manual."""
+    import yaml
+    row = conn.execute("SELECT COALESCE(application_url, url), site, strategy FROM jobs WHERE url=?", (url,)).fetchone()
+    u, site, strategy = row
+    m = re.search(r"gh_jid=(\d+)", u or "")
+    if m and strategy == "greenhouse_api" and "greenhouse.io" not in u:
+        reg = yaml.safe_load((S.CAMPAIGN_DIR / "employers_india.yaml").read_text(encoding="utf-8")) or {}
+        for slug, meta in (reg.get("greenhouse") or {}).items():
+            if (meta or {}).get("name", "").lower() == (site or "").lower():
+                return f"https://job-boards.greenhouse.io/{slug}/jobs/{m.group(1)}"
+    return u
+
+
 def _finish_tailored(conn, url: str, txt_path: str, reused: bool = False) -> None:
     from applypilot.database import transition_state
     from applypilot.campaign.ats_apply import detect_ats
     from applypilot.scoring.tailor import _mark_tailor_result
     _mark_tailor_result(conn, url, "approved", txt_path, attempts=0 if reused else 1)
-    app_url = conn.execute("SELECT COALESCE(application_url, url) FROM jobs WHERE url=?", (url,)).fetchone()[0]
+    app_url = apply_url(conn, url)
+    conn.execute("UPDATE jobs SET application_url=? WHERE url=?", (app_url, url))
     if detect_ats(app_url):
         transition_state(conn, url, "ready_to_apply", reason="campaign tailored", force=True)
     else:

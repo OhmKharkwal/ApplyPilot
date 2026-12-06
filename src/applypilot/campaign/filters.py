@@ -53,6 +53,7 @@ def title_ok(title: str | None, cfg: dict) -> tuple[bool, str]:
             return False, f"title_excluded:{bad.strip()}"
     if any(k.lower() in t for k in cfg.get("title_include", [])):
         return True, ""
+    # "Intern"/"Associate" alone isn't enough: "Talent Acquisition Intern" must not pass.
     return False, "title_not_target"
 
 
@@ -113,6 +114,9 @@ def evaluate(job: dict, cfg: dict, now: datetime | None = None) -> tuple[str, in
     ok, why = location_ok(job.get("location"), cfg)
     if not ok:
         return f"reject:{why}", 0
+    t_low = f" {_lower(job.get('title'))} "
+    if any(r in t_low for r in cfg.get("remote_reject_regions", [])):
+        return "reject:title_region_restricted", 0
     text = job.get("full_description") or job.get("description") or ""
     if _EXPIRED.search(text) or _EXPIRED.search(job.get("detail_error") or ""):
         return "reject:expired", 0

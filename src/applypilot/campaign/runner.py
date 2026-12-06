@@ -290,8 +290,7 @@ def tailor_packet() -> dict:
         "SELECT url, title, company, site, location, COALESCE(full_description, description), strategy, "
         "application_url FROM jobs WHERE match_pct >= ? AND campaign_filter='pass' "
         "AND tailored_resume_path IS NULL AND apply_status IS NULL AND COALESCE(tailor_attempts,0) < 3 "
-        "ORDER BY match_pct DESC, (strategy IN ('greenhouse_api','lever_api','ashby_api')) DESC, "
-        "campaign_rank DESC LIMIT ?", (int(c["min_match_pct"]), int(c["tailor_per_run"]))).fetchall()
+        "ORDER BY match_pct DESC, campaign_rank DESC LIMIT ?", (int(c["min_match_pct"]), int(c["tailor_per_run"]))).fetchall()
     work = _work()
     (work / "tailored").mkdir(exist_ok=True)
     ids, reused = {}, 0

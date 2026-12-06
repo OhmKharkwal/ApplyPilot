@@ -101,6 +101,16 @@ def norm_key(company: str | None, title: str | None) -> str:
     return f"{c}|{t}"
 
 
+def _source_boost(job: dict, cfg: dict) -> int:
+    """Rank boost per source from `source_boost` in campaign.yaml (jobspy jobs keyed by site,
+    direct ATS jobs by strategy). Default: direct ATS +15, everything else 0."""
+    boosts = cfg.get("source_boost") or {}
+    strategy = (job.get("strategy") or "").lower()
+    key = strategy if strategy.endswith("_api") else (job.get("site") or "").lower()
+    default = 15 if strategy.endswith("_api") else 0
+    return int(boosts.get(key, default))
+
+
 def evaluate(job: dict, cfg: dict, now: datetime | None = None) -> tuple[str, int]:
     """Return (verdict, rank). verdict is 'pass' or 'reject:<reason>'.
 
@@ -136,8 +146,7 @@ def evaluate(job: dict, cfg: dict, now: datetime | None = None) -> tuple[str, in
         rank += 25
     elif age is not None and age <= 96:
         rank += 10
-    if (job.get("strategy") or "").endswith("_api"):
-        rank += 15  # direct ATS: auto-appliable
+    rank += _source_boost(job, cfg)
     t = _lower(job.get("title"))
     if any(k in t for k in ("intern", "fresher", "graduate", "entry", "junior", "trainee")):
         rank += 10

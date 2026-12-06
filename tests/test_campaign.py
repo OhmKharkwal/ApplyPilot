@@ -252,3 +252,12 @@ def test_gh_jid_canonicalized(tmp_db):
     _seed(conn, "https://www.rubrik.com/x?gh_jid=8405589", site="Rubrik", strategy="greenhouse_api")
     assert runner.apply_url(conn, "https://www.rubrik.com/x?gh_jid=8405589") == \
         "https://job-boards.greenhouse.io/rubrik/jobs/8405589"
+
+
+def test_source_boost_prefers_naukri_linkedin():
+    cfg = dict(CFG, source_boost={"naukri": 25, "linkedin": 25, "lever_api": 15, "indeed": 5})
+    base = _job()
+    _, ats = filters.evaluate(base, cfg)
+    _, nk = filters.evaluate(dict(base, strategy="jobspy", site="naukri"), cfg)
+    _, ind = filters.evaluate(dict(base, strategy="jobspy", site="indeed"), cfg)
+    assert nk > ats > ind

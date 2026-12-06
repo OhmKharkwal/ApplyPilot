@@ -1,0 +1,42 @@
+# Public ATS boards with India offices or India-eligible remote roles.
+# Every slug below returned HTTP 200 from its public board API on 2026-12-06.
+# These are the only sources the campaign auto-applies to (no login needed).
+greenhouse:
+  groww: {name: "Groww"}
+  slice: {name: "slice"}
+  observeai: {name: "Observe.AI"}
+  druva: {name: "Druva"}
+  inmobi: {name: "InMobi"}
+  hackerrank: {name: "HackerRank"}
+  rubrik: {name: "Rubrik"}
+  zscaler: {name: "Zscaler"}
+  okta: {name: "Okta"}
+  stripe: {name: "Stripe"}
+  databricks: {name: "Databricks"}
+  twilio: {name: "Twilio"}
+  coinbase: {name: "Coinbase"}
+  gitlab: {name: "GitLab"}
+  canonical: {name: "Canonical"}
+  cloudflare: {name: "Cloudflare"}
+  mongodb: {name: "MongoDB"}
+  elastic: {name: "Elastic"}
+  samsara: {name: "Samsara"}
+  airbnb: {name: "Airbnb"}
+lever:
+  cred: {name: "CRED"}
+  meesho: {name: "Meesho"}
+  paytm: {name: "Paytm"}
+  zeta: {name: "Zeta"}
+  mindtickle: {name: "Mindtickle"}
+  fampay: {name: "FamPay"}
+  freshworks: {name: "Freshworks"}
+  fi: {name: "Fi Money"}
+ashby:
+  scaler: {name: "Scaler"}
+  atlan: {name: "Atlan"}
+  sarvam: {name: "Sarvam AI"}
+  composio: {name: "Composio"}
+  plane: {name: "Plane"}
+  deel: {name: "Deel"}
+  posthog: {name: "PostHog"}
+  supabase: {name: "Supabase"}

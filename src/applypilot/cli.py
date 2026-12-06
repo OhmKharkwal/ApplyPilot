@@ -1044,3 +1044,165 @@ def creds_delete(
 
 if __name__ == "__main__":
     app()
+
+
+# ---------------------------------------------------------------------------
+# Cloud campaign (Claude Pro + cloud routines). See campaign/README.md.
+# ---------------------------------------------------------------------------
+
+campaign_app = typer.Typer(name="campaign", help="7-day cloud job campaign (Claude Pro compatible).")
+app.add_typer(campaign_app)
+
+
+def _campaign_out(data) -> None:
+    import json as _json
+    print(_json.dumps(data, indent=1, default=str))
+
+
+@campaign_app.command("prepare")
+def campaign_prepare(
+    no_discover: bool = typer.Option(False, "--no-discover", help="Skip scraping (filter + packet only)."),
+    no_pull: bool = typer.Option(False, "--no-pull", help="Don't pull encrypted state first."),
+) -> None:
+    """Pull state, discover, filter deterministically, write the scoring packet."""
+    from applypilot.config import load_env
+    load_env()
+    from applypilot.campaign import runner
+    _campaign_out(runner.prepare(discover=not no_discover, pull_state=not no_pull))
+
+
+@campaign_app.command("ingest-scores")
+def campaign_ingest_scores(path: Optional[str] = typer.Argument(None)) -> None:
+    """Store AI match scores written by the routine session."""
+    from pathlib import Path as _P
+    from applypilot.campaign import runner
+    _campaign_out(runner.ingest_scores(_P(path) if path else None))
+
+
+@campaign_app.command("tailor-packet")
+def campaign_tailor_packet() -> None:
+    """Write the tailoring packet for the top eligible jobs (reuses prior resumes)."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.tailor_packet())
+
+
+@campaign_app.command("ingest-tailored")
+def campaign_ingest_tailored() -> None:
+    """Validate tailored JSON, render ATS PDFs, queue for apply."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.ingest_tailored())
+
+
+@campaign_app.command("apply")
+def campaign_apply(
+    dry_run: Optional[bool] = typer.Option(None, "--dry-run/--live", help="Default: live only if campaign active and live=true."),
+    url: Optional[str] = typer.Option(None, "--url", help="Apply to one job URL already in the DB."),
+    limit: Optional[int] = typer.Option(None, "--limit", "-l"),
+) -> None:
+    """Scripted headless apply to public Greenhouse/Lever/Ashby forms (caps enforced)."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.apply(dry_run=dry_run, url=url, limit=limit))
+
+
+@campaign_app.command("questions")
+def campaign_questions() -> None:
+    """List form questions the script could not answer from your profile."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.pending_questions())
+
+
+@campaign_app.command("answer")
+def campaign_answer(path: str = typer.Argument(..., help='JSON: [{"question": ..., "answer": ...}]')) -> None:
+    """Store profile-derived answers and requeue blocked applications."""
+    from pathlib import Path as _P
+    from applypilot.campaign import runner
+    _campaign_out(runner.answer(_P(path)))
+
+
+@campaign_app.command("applied-companies")
+def campaign_applied_companies() -> None:
+    """Companies applied to (for the optional Gmail response check)."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.applied_companies())
+
+
+@campaign_app.command("record-response")
+def campaign_record_response(company: str, kind: str = typer.Argument(..., help="interview|rejection|reply|confirmation|offer"),
+                             note: str = typer.Option("", "--note")) -> None:
+    """Record a recruiter response found in Gmail."""
+    from applypilot.campaign import runner
+    _campaign_out(runner.record_response(company, kind, note))
+
+
+@campaign_app.command("finish")
+def campaign_finish(no_push: bool = typer.Option(False, "--no-push")) -> None:
+    """Send the Telegram summary (final report after day 7) and push encrypted state."""
+    from applypilot.config import load_env
+    load_env()
+    from applypilot.campaign import runner
+    _campaign_out(runner.finish(push=not no_push))
+
+
+@campaign_app.command("status")
+def campaign_status() -> None:
+    """Campaign window, caps and summary (no network)."""
+    from applypilot.campaign import runner, settings as S
+    cfg = S.load_settings()
+    text, _ = runner.build_summary(full=True)
+    _campaign_out({"window": S.campaign_window(cfg).as_dict(), "live": cfg["campaign"].get("live"),
+                   "applied_today": runner.applied_today(runner._conn()), "summary": text})
+
+
+@campaign_app.command("keygen")
+def campaign_keygen() -> None:
+    """Create the local state-encryption key file (never printed)."""
+    from applypilot.campaign import state_store
+    p = state_store.generate_key()
+    console.print(f"Key file: {p}\nCopy its contents into the cloud environment variable CAMPAIGN_STATE_KEY.")
+
+
+@campaign_app.command("push-state")
+def campaign_push_state(label: str = typer.Option("manual", "--label")) -> None:
+    """Encrypt local state and push it to the state branch."""
+    from applypilot.campaign import runner, settings as S
+    runner._conn()
+    _campaign_out({"commit": runner.checkpoint(S.load_settings(), label)})
+
+
+@campaign_app.command("pull-state")
+def campaign_pull_state() -> None:
+    """Fetch and decrypt state from the state branch (overwrites local copies)."""
+    from applypilot.campaign import state_store, settings as S
+    _campaign_out(state_store.pull(S.load_settings()["campaign"]["state_branch"]))
+
+
+@campaign_app.command("check-env")
+def campaign_check_env() -> None:
+    """Cloud preflight: network reachability, browser, secrets present (values never shown)."""
+    import os
+    import httpx
+    out: dict = {"secrets": {k: bool(os.environ.get(k)) for k in
+                             ("CAMPAIGN_STATE_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")},
+                 "anthropic_api_key_present": bool(os.environ.get("ANTHROPIC_API_KEY")), "network": {}}
+    for name, u in {"greenhouse": "https://boards-api.greenhouse.io/v1/boards/groww/jobs",
+                    "lever": "https://api.lever.co/v0/postings/cred?mode=json&limit=1",
+                    "ashby": "https://api.ashbyhq.com/posting-api/job-board/atlan",
+                    "linkedin": "https://www.linkedin.com/jobs/search?keywords=python&location=India",
+                    "naukri": "https://www.naukri.com/", "indeed": "https://in.indeed.com/",
+                    "telegram": "https://api.telegram.org/", "github": "https://github.com/"}.items():
+        try:
+            out["network"][name] = httpx.get(u, timeout=15, follow_redirects=True,
+                                             headers={"User-Agent": "Mozilla/5.0"}).status_code
+        except Exception as e:
+            out["network"][name] = f"error: {type(e).__name__}"
+    try:
+        from patchright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True)
+            pg = b.new_page()
+            pg.set_content("<p>ok</p>")
+            out["headless_browser"] = pg.inner_text("p") == "ok"
+            b.close()
+    except Exception as e:
+        out["headless_browser"] = f"error: {type(e).__name__}: {str(e)[:150]}"
+    _campaign_out(out)

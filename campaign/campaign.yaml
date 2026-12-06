@@ -1,0 +1,146 @@
+# 7-day cloud job-hunting campaign. NON-PERSONAL settings only (committed).
+# Personal data (profile, resume, DB, generated PDFs) lives in the encrypted
+# state bundle on branch `claude/campaign-state` (see campaign/README.md).
+
+campaign:
+  start_date: null          # YYYY-MM-DD (IST). Set by `applypilot campaign start --date ...`
+  days: 7                   # submissions are blocked outside [start, start+days)
+  live: false               # false = dry-run (fill forms, never submit). Flip after tests pass.
+  max_apps_per_run: 5
+  max_apps_per_day: 15
+  tailor_per_run: 5         # resumes tailored per execution (top-ranked eligible jobs)
+  score_per_run: 20         # jobs sent to the AI scorer per execution (after deterministic filter)
+  min_match_pct: 60
+  fresh_hours: 48           # jobs newer than this get a ranking boost
+  max_age_days: 7           # older jobs are dropped before any AI tokens are spent
+  max_years_experience: 2   # JDs demanding more than this are rejected deterministically
+  state_branch: claude/campaign-state
+  auto_accept_privacy_consent: false  # required "I agree to the privacy policy" boxes -> queue for you
+
+discovery:
+  jobspy_sites: [linkedin, indeed, naukri]   # discovery only; never auto-applied (login/CAPTCHA)
+  hours_old: 48
+  results_per_site: 25
+  ats_registry: campaign/employers_india.yaml
+
+# Title must contain at least one of these (case-insensitive).
+title_include:
+  - intern
+  - trainee
+  - graduate
+  - fresher
+  - entry level
+  - junior
+  - associate
+  - data scien
+  - data analyst
+  - machine learning
+  - " ml "
+  - " ai "
+  - ai engineer
+  - ai/ml
+  - genai
+  - generative ai
+  - llm
+  - python
+  - software engineer
+  - software developer
+  - software development engineer
+  - sde
+  - react
+  - frontend
+  - front end
+  - full stack
+  - fullstack
+  - backend
+  - back end
+  - back-end
+  - django
+  - systems engineer
+  - platform engineer
+  - developer
+
+# Title containing any of these is rejected outright.
+title_exclude:
+  - senior
+  - "sr."
+  - "sr "
+  - lead
+  - staff
+  - principal
+  - manager
+  - director
+  - head of
+  - architect
+  - vp
+  - " iii"
+  - " iv"
+  - sales
+  - marketing
+  - recruiter
+  - account executive
+  - customer success
+  - mechanical
+  - civil
+  - electrical
+  - hardware
+  - teacher
+  - tutor
+
+# Location must contain one of these, or be remote-friendly for India.
+locations_accept:
+  - india
+  - delhi
+  - new delhi
+  - ncr
+  - noida
+  - gurugram
+  - gurgaon
+  - bangalore
+  - bengaluru
+  - hyderabad
+  - pune
+  - karnataka
+  - telangana
+  - maharashtra
+  - haryana
+  - uttar pradesh
+# A "remote" job is rejected if it is restricted to one of these regions.
+remote_reject_regions:
+  - united states
+  - " us only"
+  - usa only
+  - canada
+  - emea
+  - europe
+  - united kingdom
+  - " uk"
+  - latam
+  - americas
+  - australia
+  - germany
+  - brazil
+  - mexico
+
+# Skill keywords used for the deterministic pre-rank (resume-derived).
+skill_keywords:
+  python: 6
+  sql: 4
+  django: 5
+  react: 4
+  linux: 3
+  llm: 5
+  agent: 5
+  openai: 4
+  rag: 4
+  generative ai: 4
+  genai: 4
+  machine learning: 3
+  data: 2
+  aws: 3
+  cloud: 2
+  networking: 2
+  system design: 3
+  api: 2
+  ollama: 3
+  pandas: 2

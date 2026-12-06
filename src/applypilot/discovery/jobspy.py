@@ -223,10 +223,10 @@ def store_jobspy_results(conn: sqlite3.Connection, df, source_label: str) -> tup
             try:
                 conn.execute(
                     "INSERT INTO jobs (url, title, salary, description, location, site, strategy, discovered_at, "
-                    "full_description, application_url, detail_scraped_at, posted_at, state) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "full_description, application_url, detail_scraped_at, posted_at, state, company) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (url, title, salary, description, location_str, site_label, strategy, now,
-                     full_description, apply_url, detail_scraped_at, posted_at, initial_state),
+                     full_description, apply_url, detail_scraped_at, posted_at, initial_state, _company),
                 )
                 conn.execute(
                     "INSERT INTO job_state_transitions "

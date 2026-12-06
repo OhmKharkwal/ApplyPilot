@@ -132,9 +132,15 @@ def validate_json_fields(data: dict, profile: dict) -> dict:
     warnings: list[str] = []
 
     # Required keys (projects is optional — 1-page resumes may omit them)
-    for key in ("title", "summary", "skills", "experience", "education"):
+    # Experience is only required when the candidate actually has employers
+    # on record (resume_facts.preserved_companies); students/freshers legitimately
+    # have an empty experience list and lead with projects + certifications.
+    has_employers = bool(profile.get("resume_facts", {}).get("preserved_companies"))
+    required = ("title", "summary", "skills", "experience", "education") if has_employers         else ("title", "summary", "skills", "education")
+    for key in required:
         if key not in data or not data[key]:
             errors.append(f"Missing required field: {key}")
+    data.setdefault("experience", [])
     if "projects" not in data or not data.get("projects"):
         warnings.append("Missing field: projects (optional, LLM may have folded into experience)")
     if errors:

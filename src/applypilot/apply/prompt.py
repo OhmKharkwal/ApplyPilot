@@ -304,7 +304,9 @@ def _build_captcha_section() -> str:
     contains no personal data -- it's the same for every user.
     """
     config.load_env()
-    capsolver_key = os.environ.get("CAPSOLVER_API_KEY", "")
+    # CAPTCHA solving services are disabled by policy: every CAPTCHA goes to
+    # the manual/HITL fallback. The env var is intentionally ignored.
+    capsolver_key = ""
 
     return f"""== CAPTCHA ==
 You solve CAPTCHAs via the CapSolver REST API. No browser extension. You control the entire flow.

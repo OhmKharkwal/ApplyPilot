@@ -1,0 +1,28 @@
+# Campaign search config (copied to $APPLYPILOT_DIR/searches.yaml every run).
+# Consumed by the existing jobspy / greenhouse / lever / ashby scrapers.
+queries:
+  - {query: "AI intern", tier: 1}
+  - {query: "SDE intern", tier: 1}
+  - {query: "software engineer fresher", tier: 1}
+  - {query: "python developer", tier: 1}
+  - {query: "data science intern", tier: 1}
+  - {query: "backend developer", tier: 2}
+  - {query: "react developer", tier: 2}
+  - {query: "software engineer entry level", tier: 2}
+
+locations:
+  - {location: "India", remote: false, label: india}
+  - {location: "Remote", remote: true, label: remote}
+
+defaults:
+  results_per_site: 25
+  hours_old: 48
+  country_indeed: india
+
+# jobspy location filter
+location_accept: [india, delhi, ncr, noida, gurugram, gurgaon, bangalore, bengaluru, hyderabad, pune, karnataka, telangana, maharashtra, haryana]
+location_reject_non_remote: []
+
+# greenhouse / lever / ashby location filter
+location:
+  accept_patterns: [India, Delhi, NCR, Noida, Gurugram, Gurgaon, Bangalore, Bengaluru, Hyderabad, Pune, Karnataka, Telangana, Maharashtra, Haryana, APAC, Asia]

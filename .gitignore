@@ -55,3 +55,8 @@ Thumbs.db
 .claude/
 # CLAUDE.md is machine/user-specific — copy CLAUDE.md.example to customize
 CLAUDE.md
+
+# Campaign scratch + secrets (state lives encrypted on claude/campaign-state)
+campaign_work/
+campaign_state.key
+*.key

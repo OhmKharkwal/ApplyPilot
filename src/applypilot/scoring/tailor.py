@@ -266,9 +266,10 @@ def assemble_resume_text(data: dict, profile: dict) -> str:
             lines.append(f"{cat}: {sanitize_text(str(val))}")
     lines.append("")
 
-    # Experience
-    lines.append("EXPERIENCE")
-    for entry in data.get("experience", []):
+    # Experience (omitted entirely for candidates with no work history)
+    if data.get("experience"):
+        lines.append("EXPERIENCE")
+    for entry in data.get("experience", []) or []:
         lines.append(sanitize_text(entry.get("header", "")))
         if entry.get("subtitle"):
             lines.append(sanitize_text(entry["subtitle"]))
@@ -284,6 +285,13 @@ def assemble_resume_text(data: dict, profile: dict) -> str:
             lines.append(sanitize_text(entry["subtitle"]))
         for b in entry.get("bullets", []):
             lines.append(f"- {sanitize_text(b)}")
+        lines.append("")
+
+    # Certifications / awards (optional; copied from the base resume, never invented)
+    certs = [sanitize_text(str(c)).strip() for c in (data.get("certifications") or []) if str(c).strip()]
+    if certs:
+        lines.append("CERTIFICATIONS")
+        lines.extend(f"- {c}" for c in certs)
         lines.append("")
 
     # Education — render structured entries as blank-line-separated 1-3 line

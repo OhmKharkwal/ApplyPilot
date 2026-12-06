@@ -111,8 +111,13 @@ def checkpoint(cfg: dict, label: str) -> str | None:
         safe = {k: v for k, v in stats.items() if isinstance(v, (int, float))}
     except Exception:
         safe = {}
-    return state_store.push(cfg["campaign"]["state_branch"], {"label": label, "stats": safe},
-                            message=f"campaign state: {label}")
+    try:
+        return state_store.push(cfg["campaign"]["state_branch"], {"label": label, "stats": safe},
+                                message=f"campaign state: {label}")
+    except state_store.StateError as e:
+        # Never crash the run on a failed push: the work is still reported via Telegram, and
+        # the caller surfaces this so the operator (and the summary) know state was not saved.
+        return f"PUSH FAILED: {str(e)[:300]}"
 
 
 # ── prepare ─────────────────────────────────────────────────────────────────

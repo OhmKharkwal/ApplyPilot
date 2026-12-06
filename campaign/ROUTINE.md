@@ -12,7 +12,9 @@ HARD RULES
 - If you are running low on usage, jump straight to step 7 (state is checkpointed; next run resumes).
 
 STEPS
-1. `bash campaign/cloud_setup.sh` (idempotent, quiet). Then `applypilot campaign prepare`.
+1. `bash campaign/cloud_setup.sh` (idempotent, quiet). Then `applypilot campaign prepare` — it scrapes job
+   boards and can take up to 10 minutes, so run it in ONE Bash call with `timeout: 600000` (do not background it).
+   - If `checkpoint` starts with `PUSH FAILED`: continue, but mention it in your final message.
    - If output has `"error"`: run step 7 and stop.
    - If `"phase": "ended"`: run `applypilot campaign finish` (sends the final report), then tell the user
      the campaign is over and that they should disable this routine. Stop.
